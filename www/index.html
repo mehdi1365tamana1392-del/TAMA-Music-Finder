@@ -1,64 +1,345 @@
-name: Build GSM Tamana Fin-Music APK
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7017a8">
+<title>GSM Tamana Fin-Music</title>
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:15px;
+ font-family:Tahoma,Arial;
+ background:linear-gradient(145deg,#170b29,#35104f,#170b29);
+ color:white;min-height:100vh
+}
+header{text-align:center;padding:20px}
+.logo{
+ width:85px;height:85px;border:3px solid #d45bff;
+ border-radius:50%;display:grid;place-items:center;
+ margin:auto;font-size:48px;color:#ed9aff
+}
+h1{font-size:22px;color:#ed9aff}
+.card{
+ max-width:520px;margin:15px auto;padding:20px;
+ background:#ffffff12;border:1px solid #ffffff25;
+ border-radius:18px
+}
+h2{font-size:17px;color:#e8a4ff}
+input[type=text]{
+ width:100%;padding:14px;border:0;
+ border-radius:12px;font-size:15px
+}
+button,.filebutton{
+ display:block;width:100%;padding:14px;
+ margin-top:12px;border:0;border-radius:12px;
+ background:linear-gradient(100deg,#a52bd5,#e34bb5);
+ color:white;font-size:15px;text-align:center
+}
+.filebutton{cursor:pointer}
+input[type=file]{display:none}
+#status,#results{font-size:14px;line-height:2}
+.result{
+ background:#ffffff12;border-radius:12px;
+ padding:12px;margin-top:10px
+}
+a{color:#f2a6ff}
+footer{text-align:center;padding:20px;color:#c9a9d8}
+</style>
+</head>
 
-permissions:
-  contents: read
+<body>
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+<header>
+ <div class="logo">T</div>
+ <h1>GSM Tamana Fin-Music</h1>
+ <p>با هوش مصنوعی آهنگ مورد علاقه‌ات را پیدا کن</p>
+</header>
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+<section class="card">
+ <h2>🎵 جستجوی آهنگ</h2>
+ <input id="song" type="text"
+ placeholder="نام آهنگ یا خواننده را بنویس">
+ <button onclick="searchSong()">جستجوی آهنگ</button>
+</section>
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
+<section class="card">
+ <h2>🎤 شناسایی با میکروفون</h2>
+ <p id="micStatus">برای شروع، دکمه زیر را بزن.</p>
+ <button id="micButton" onclick="recordMic()">
+ شروع ضبط صدا
+ </button>
+</section>
 
-      - name: Install dependencies
-        run: npm install
+<section class="card">
+ <h2>🎬 شناسایی آهنگ از ویدئو</h2>
+ <p>ویدئوی موردنظر را از گوشی انتخاب کن.</p>
+ <label class="filebutton" for="videoFile">
+ انتخاب ویدئو از گالری
+ </label>
+ <input id="videoFile" type="file" accept="video/*">
+ <p id="videoStatus"></p>
+</section>
 
-      - name: Add Android
-        run: npx cap add android
+<section class="card">
+ <h2>🔎 نتیجه شناسایی</h2>
+ <div id="results">هنوز جستجویی انجام نشده است.</div>
+</section>
 
-      - name: Sync Android
-        run: npx cap sync android
+<footer>GSM Tamana | Fin-Music</footer>
 
-      - name: Add microphone permissions
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("android/app/src/main/AndroidManifest.xml")
-          s = p.read_text()
-          permissions = '''
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-          '''
-          if "android.permission.RECORD_AUDIO" not in s:
-              s = s.replace("<application", permissions + "\n    <application", 1)
-          p.write_text(s)
-          PY
+<script>
+const AUDD_TOKEN = "test";
 
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
+function showStatus(id,text){
+ document.getElementById(id).textContent=text;
+}
 
-      - name: Build APK
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug
+async function recognizeAudio(blob,name){
+ const box=document.getElementById("results");
+ box.textContent="در حال شناسایی آهنگ...";
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: GSM-Tamana-Fin-Music
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+ try{
+  const form=new FormData();
+  form.append("api_token",AUDD_TOKEN);
+  form.append("file",blob,name);
+  form.append("return","apple_music,spotify");
+
+  const response=await fetch("https://api.audd.io/",{
+   method:"POST",
+   body:form
+  });
+
+  const data=await response.json();
+
+  if(data.status!=="success"){
+   box.textContent="خطای سرویس شناسایی: "+
+   (data.error?.error_message || "لطفاً دوباره تلاش کن.");
+   return;
+  }
+
+  if(!data.result){
+   box.textContent="آهنگی شناسایی نشد.";
+   return;
+  }
+
+  const song=data.result;
+  box.innerHTML="";
+
+  const title=document.createElement("h3");
+  title.textContent=song.title || "نامشخص";
+
+  const artist=document.createElement("p");
+  artist.textContent="خواننده: "+(song.artist || "نامشخص");
+
+  const album=document.createElement("p");
+  album.textContent="آلبوم: "+(song.album || "نامشخص");
+
+  box.append(title,artist,album);
+
+  if(song.song_link){
+   const link=document.createElement("a");
+   link.href=song.song_link;
+   link.target="_blank";
+   link.textContent="مشاهده آهنگ";
+   box.appendChild(link);
+  }
+
+ }catch(error){
+  box.textContent="اتصال به سرویس شناسایی برقرار نشد.";
+ }
+}
+
+async function recordMic(){
+ const button=document.getElementById("micButton");
+
+ if(!navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia){
+  showStatus("micStatus","میکروفون در این دستگاه در دسترس نیست.");
+  return;
+ }
+
+ let stream;
+
+ try{
+  showStatus("micStatus","در انتظار اجازه دسترسی میکروفون...");
+  stream=await navigator.mediaDevices.getUserMedia({audio:true});
+
+  const mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+   ? "audio/webm;codecs=opus" : "";
+
+  const recorder=mime
+   ? new MediaRecorder(stream,{mimeType:mime})
+   : new MediaRecorder(stream);
+
+  const chunks=[];
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size>0) chunks.push(e.data);
+  };
+
+  recorder.onstop=async()=>{
+   stream.getTracks().forEach(track=>track.stop());
+   button.disabled=false;
+   button.textContent="شروع ضبط صدا";
+
+   const blob=new Blob(chunks,{type:recorder.mimeType || "audio/webm"});
+
+   if(blob.size===0){
+    showStatus("micStatus","صدایی ضبط نشد.");
+    return;
+   }
+
+   showStatus("micStatus","ضبط تمام شد؛ در حال شناسایی...");
+   await recognizeAudio(blob,"microphone.webm");
+  };
+
+  recorder.start();
+  button.disabled=true;
+  button.textContent="در حال ضبط...";
+
+  showStatus("micStatus","در حال ضبط؛ ۱۲ ثانیه صبر کن.");
+
+  setTimeout(()=>{
+   if(recorder.state==="recording") recorder.stop();
+  },12000);
+
+ }catch(error){
+  if(stream) stream.getTracks().forEach(t=>t.stop());
+  button.disabled=false;
+  button.textContent="شروع ضبط صدا";
+  showStatus("micStatus","دسترسی میکروفون داده نشد یا امکان ضبط وجود ندارد.");
+ }
+}
+
+document.getElementById("videoFile").addEventListener("change",async function(){
+ const file=this.files[0];
+ if(!file) return;
+
+ showStatus("videoStatus","در حال آماده‌سازی صدای ویدئو...");
+
+ const video=document.createElement("video");
+ video.src=URL.createObjectURL(file);
+ video.playsInline=true;
+ video.preload="auto";
+
+ try{
+  await new Promise((resolve,reject)=>{
+   video.onloadedmetadata=resolve;
+   video.onerror=reject;
+  });
+
+  const capture=video.captureStream || video.mozCaptureStream;
+
+  if(!capture){
+   throw new Error("capture not supported");
+  }
+
+  const stream=capture.call(video);
+  const audioTracks=stream.getAudioTracks();
+
+  if(!audioTracks.length){
+   throw new Error("no audio");
+  }
+
+  const audioStream=new MediaStream(audioTracks);
+  const recorder=new MediaRecorder(audioStream);
+  const chunks=[];
+
+  recorder.ondataavailable=e=>{
+   if(e.data.size) chunks.push(e.data);
+  };
+
+  recorder.onstop=async()=>{
+   const blob=new Blob(chunks,{type:recorder.mimeType || "audio/webm"});
+   stream.getTracks().forEach(t=>t.stop());
+   video.pause();
+   URL.revokeObjectURL(video.src);
+
+   if(blob.size){
+    showStatus("videoStatus","صدای ویدئو آماده شد.");
+    await recognizeAudio(blob,"video-audio.webm");
+   }else{
+    showStatus("videoStatus","صدای قابل استفاده پیدا نشد.");
+   }
+  };
+
+  recorder.start();
+  await video.play();
+
+  showStatus("videoStatus","در حال استخراج ۱۲ ثانیه صدا از ویدئو...");
+
+  setTimeout(()=>{
+   if(recorder.state==="recording") recorder.stop();
+  },12000);
+
+ }catch(error){
+  video.pause();
+  URL.revokeObjectURL(video.src);
+  showStatus("videoStatus","استخراج صدا از این ویدئو در این گوشی پشتیبانی نشد.");
+ }
+});
+
+async function searchSong(){
+ const q=document.getElementById("song").value.trim();
+ const box=document.getElementById("results");
+
+ if(!q){
+  box.textContent="نام آهنگ را وارد کن.";
+  return;
+ }
+
+ box.textContent="در حال جستجو...";
+
+ try{
+  const response=await fetch(
+   "https://itunes.apple.com/search?term="+
+   encodeURIComponent(q)+"&entity=song&limit=15"
+  );
+
+  const data=await response.json();
+  box.innerHTML="";
+
+  if(!data.results.length){
+   box.textContent="نتیجه‌ای پیدا نشد.";
+   return;
+  }
+
+  data.results.forEach(item=>{
+   const div=document.createElement("div");
+   div.className="result";
+
+   const title=document.createElement("b");
+   title.textContent=item.trackName;
+
+   const artist=document.createElement("p");
+   artist.textContent=item.artistName;
+
+   div.append(title,artist);
+
+   if(item.previewUrl){
+    const audio=document.createElement("audio");
+    audio.controls=true;
+    audio.src=item.previewUrl;
+    audio.style.width="100%";
+    div.appendChild(audio);
+   }
+
+   const link=document.createElement("a");
+   link.href=item.trackViewUrl;
+   link.target="_blank";
+   link.textContent="مشاهده آهنگ";
+   div.appendChild(link);
+
+   box.appendChild(div);
+  });
+
+ }catch(error){
+  box.textContent="خطا در اتصال به جستجو.";
+ }
+}
+</script>
+
+</body>
+</html>
