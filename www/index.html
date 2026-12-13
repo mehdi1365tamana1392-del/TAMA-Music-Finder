@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#7017a8">
+<title>GSM Tamana Fin-Music</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;font-family:Tahoma,Arial;
+background:linear-gradient(145deg,#170b29,#35104f,#170b29);
+color:white;min-height:100vh
+}
+header{text-align:center;padding:30px 15px}
+.logo{
+width:85px;height:85px;border:3px solid #d45bff;
+border-radius:50%;display:grid;place-items:center;
+margin:auto;font-size:48px;color:#ed9aff
+}
+h1{font-size:23px}
+main{max-width:520px;margin:auto;padding:15px}
+.card{
+background:#ffffff12;border:1px solid #ffffff25;
+border-radius:18px;padding:20px;margin:15px 0
+}
+h2{font-size:17px;color:#e8a4ff}
+input{
+width:100%;padding:15px;border:0;
+border-radius:12px;font-size:15px
+}
+button{
+width:100%;border:0;border-radius:12px;
+padding:14px;background:#a52bd5;
+color:white;font-size:15px;margin-top:12px
+}
+.result{background:#ffffff10;border-radius:12px;padding:12px;margin-top:10px}
+audio{width:100%}
+footer{text-align:center;padding:25px;color:#c9a9d8;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">T</div>
+<h1>GSM Tamana Fin-Music</h1>
+<p>با هوش مصنوعی آهنگ مورد علاقه‌ات را پیدا کن</p>
+</header>
+
+<main>
+<section class="card">
+<h2>🎵 جستجوی آهنگ</h2>
+<input id="song" placeholder="نام آهنگ یا خواننده را بنویس">
+<button onclick="searchSong()">جستجوی آهنگ</button>
+</section>
+
+<section class="card">
+<h2>🎙️ شناسایی آهنگ با صدا</h2>
+<p id="status">قابلیت تشخیص واقعی صدا هنوز به سرویس شناسایی موسیقی متصل نشده است.</p>
+<button onclick="showMicInfo()">🎤 شناسایی با میکروفون</button>
+</section>
+
+<section class="card">
+<h2>🔎 نتایج جستجو</h2>
+<div id="results">هنوز جستجویی انجام نشده است.</div>
+</section>
+</main>
+
+<footer>GSM Tamana | Fin-Music</footer>
+
+<script>
+async function searchSong(){
+const q=document.getElementById('song').value.trim();
+const box=document.getElementById('results');
+
+if(!q){
+box.textContent='نام آهنگ یا خواننده را وارد کن.';
+return;
+}
+
+box.textContent='در حال جستجو...';
+
+try{
+const url='https://itunes.apple.com/search?term='+
+encodeURIComponent(q)+'&entity=song&limit=15';
+
+const response=await fetch(url);
+const data=await response.json();
+
+if(!data.results.length){
+box.textContent='نتیجه‌ای پیدا نشد.';
+return;
+}
+
+box.innerHTML='';
+
+data.results.forEach(item=>{
+const div=document.createElement('div');
+div.className='result';
+
+const title=document.createElement('b');
+title.textContent=item.trackName;
+
+const artist=document.createElement('p');
+artist.textContent=item.artistName;
+
+div.append(title,artist);
+
+if(item.previewUrl){
+const audio=document.createElement('audio');
+audio.controls=true;
+audio.src=item.previewUrl;
+div.appendChild(audio);
+}
+
+const link=document.createElement('a');
+link.href=item.trackViewUrl;
+link.target='_blank';
+link.textContent='مشاهده آهنگ';
+div.appendChild(link);
+
+box.appendChild(div);
+});
+}catch(e){
+box.textContent='خطا در اتصال. دوباره تلاش کن.';
+}
+}
+
+function showMicInfo(){
+document.getElementById('status').textContent=
+'برای تشخیص آهنگ از روی صدای محیط، اتصال سرویس تشخیص موسیقی لازم است.';
+}
+</script>
+</body>
+</html>
