@@ -1,4 +1,4 @@
-name: Build TAMA Music Finder APK
+name: Build GSM Tamana Fin-Music APK
 
 on:
   push:
@@ -30,6 +30,21 @@ jobs:
       - name: Sync Android
         run: npx cap sync android
 
+      - name: Add microphone permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = '''
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+          '''
+          if "android.permission.RECORD_AUDIO" not in s:
+              s = s.replace("<application", permissions + "\n    <application", 1)
+          p.write_text(s)
+          PY
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
@@ -45,5 +60,5 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TAMA-Music-Finder-APK
+          name: GSM-Tamana-Fin-Music
           path: android/app/build/outputs/apk/debug/app-debug.apk
