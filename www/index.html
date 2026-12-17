@@ -67,10 +67,12 @@ footer{text-align:center;color:#c9aad8;font-size:11px;padding:22px}
 
 <details class="card">
 <summary>⚙️ تنظیمات</summary>
-<label for="apiToken">کلید AudD (برای تشخیص از صدا/فایل/ویدئو)</label>
-<input id="apiToken" type="password" placeholder="AudD API Token" autocomplete="off">
+<label for="prov">سرویس تشخیص (صدا/فایل/ویدئو)</label>
+<select id="prov"><option value="audd">AudD</option><option value="tag">AudioTag (سهمیهٔ رایگان بیشتر)</option></select>
+<label for="apiToken" id="tokLabel">کلید AudD</label>
+<input id="apiToken" type="password" placeholder="API Token / API Key" autocomplete="off">
 <div class="row"><button class="btn main" id="saveToken">ذخیره</button><button class="btn" id="clearToken">پاک کردن</button></div>
-<p class="hint">کلید فقط داخل همین گوشی ذخیره می‌شود. آن را در چت یا GitHub قرار نده. صدا برای شناسایی به سرویس AudD ارسال می‌شود.</p>
+<p class="hint">کلید فقط داخل همین گوشی ذخیره می‌شود. آن را در چت یا GitHub قرار نده. صدا برای شناسایی به سرویس انتخاب‌شده ارسال می‌شود. کلید AudD: dashboard.audd.io ، کلید AudioTag: user.audiotag.info ← API keys</p>
 <label for="dur">مدت ضبط میکروفون</label>
 <select id="dur"><option value="8">۸ ثانیه</option><option value="12" selected>۱۲ ثانیه</option><option value="15">۱۵ ثانیه</option></select>
 <label>تصویر پس‌زمینه</label>
@@ -82,18 +84,21 @@ footer{text-align:center;color:#c9aad8;font-size:11px;padding:22px}
 
 <script>
 const $=id=>document.getElementById(id),out=$('out');
-const KEY='tama_audd_token_v2',BGK='tama_custom_bg',DURK='tama_rec_dur';
+const PK='tama_prov',KEYS={audd:'tama_audd_token_v2',tag:'tama_audiotag_key'},NAMES={audd:'AudD',tag:'AudioTag'},BGK='tama_custom_bg',DURK='tama_rec_dur';
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 function msg(t,err,spin){out.innerHTML='';const d=document.createElement('div');d.className='msg'+(err?' err':'');if(spin){const s=document.createElement('span');s.className='spin';d.append(s)}d.append(t);out.append(d)}
 function add(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function link(h,t){const a=add('a','',t);a.href=h;a.target='_blank';a.rel='noopener';return a}
 
 // ---------- تنظیمات ----------
-$('apiToken').value=store.get(KEY)||'';$('dur').value=store.get(DURK)||'12';
+const prov=()=>$('prov').value;$('prov').value=store.get(PK)||'audd';
+function loadTok(){$('apiToken').value=store.get(KEYS[prov()])||'';$('tokLabel').textContent='کلید '+NAMES[prov()]}
+loadTok();$('prov').onchange=()=>{store.set(PK,prov());loadTok()};
+$('dur').value=store.get(DURK)||'12';
 $('dur').onchange=()=>store.set(DURK,$('dur').value);
 const token=()=>$('apiToken').value.trim();
-$('saveToken').onclick=()=>{if(!token())return msg('ابتدا کلید را وارد کن.',1);store.set(KEY,token());msg('کلید روی همین دستگاه ذخیره شد.')};
-$('clearToken').onclick=()=>{store.del(KEY);$('apiToken').value='';msg('کلید پاک شد.')};
+$('saveToken').onclick=()=>{if(!token())return msg('ابتدا کلید را وارد کن.',1);store.set(KEYS[prov()],token());msg('کلید روی همین دستگاه ذخیره شد.')};
+$('clearToken').onclick=()=>{store.del(KEYS[prov()]);$('apiToken').value='';msg('کلید پاک شد.')};
 function applyBg(u){$('bg').style.backgroundImage=u?`url("${u}")`:''}
 applyBg(store.get(BGK));
 $('bgBtn').onclick=()=>$('bgPicker').click();
@@ -107,10 +112,10 @@ $('resetBg').onclick=()=>{store.del(BGK);applyBg(null);msg('پس‌زمینه ا
 function wav(samples,rate){const b=new ArrayBuffer(44+samples.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
  w(0,'RIFF');v.setUint32(4,36+samples.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,samples.length*2,true);
  samples.forEach((s,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));return new Blob([b],{type:'audio/wav'})}
-async function windows(file,sec){
+async function windows(file,sec,R){
  const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
  try{buf=await ac.decodeAudioData(await file.arrayBuffer())}finally{ac.close()}
- const R=16000,len=Math.min(sec,buf.duration),starts=buf.duration<=sec+1?[0]:[0,.4,.75].map(p=>Math.min(p*buf.duration,buf.duration-len)),res=[];
+ const len=Math.min(sec,buf.duration),starts=buf.duration<=sec+1?[0]:[0,.4,.75].map(p=>Math.min(p*buf.duration,buf.duration-len)),res=[];
  for(const s of starts){const oc=new OfflineAudioContext(1,Math.ceil(len*R),R),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0,s,len);
   res.push(wav((await oc.startRendering()).getChannelData(0),R))}
  return res}
@@ -120,23 +125,35 @@ async function audd(blob){
  const fd=new FormData();fd.append('api_token',token());fd.append('file',blob,'sample.'+(blob.type.includes('wav')?'wav':'bin'));fd.append('return','apple_music,spotify');
  const r=await fetch('https://api.audd.io/',{method:'POST',body:fd}),d=await r.json();
  if(d.status!=='success')throw new Error(d.error?.error_message||'پاسخ نامعتبر از سرویس');return d.result}
+async function tag(blob){
+ const post=async f=>{const fd=new FormData();for(const k in f)fd.append(k,f[k]);return (await fetch('https://audiotag.info/api',{method:'POST',body:fd})).json()};
+ const r=await post({apikey:token(),action:'identify',file:new File([blob],'sample.wav',{type:'audio/wav'})});
+ if(!r.success)throw new Error(r.error||'پاسخ نامعتبر');
+ for(let i=0;i<30;i++){await new Promise(s=>setTimeout(s,1000));
+  const d=await post({apikey:token(),action:'get_result',token:r.token});
+  if(!d.success)throw new Error(d.error||'خطا در دریافت نتیجه');
+  if(d.result==='found'){const t=d.data?.[0]?.tracks?.[0];return t?{title:t[0],artist:t[1],album:t[2],release_date:t[3]?String(t[3]):''}:null}
+  if(d.result!=='wait')return null}
+ throw new Error('پاسخ سرویس دیر رسید')}
 async function identify(file,sec){
- if(!token()){msg('برای تشخیص، ابتدا کلید AudD را در «تنظیمات» وارد و ذخیره کن.',1);return}
+ const P=prov();
+ if(!token()){msg('برای تشخیص، ابتدا کلید «'+NAMES[P]+'» را در تنظیمات وارد و ذخیره کن.',1);return}
  if(!navigator.onLine){msg('اینترنت قطع است.',1);return}
  if(file.size>80*1024*1024){msg('حجم فایل بیشتر از ۸۰ مگابایت است. یک کلیپ کوتاه‌تر انتخاب کن.',1);return}
  try{
   msg('در حال استخراج صدا...',0,1);let parts;
-  try{parts=await windows(file,sec||15)}catch(e){
+  try{parts=await windows(file,P==='tag'?20:12,P==='tag'?8000:16000)}catch(e){
    if(file.size>10*1024*1024){msg('صدای این فایل خوانده نشد (فرمت پشتیبانی‌نشده یا ویدئوی بدون صدا).',1);return}parts=[file]}
   let m=null;
-  for(let i=0;i<parts.length&&!m;i++){msg(`در حال شناسایی آهنگ (${i+1}/${parts.length})...`,0,1);m=await audd(parts[i])}
+  for(let i=0;i<parts.length&&!m;i++){msg(`در حال شناسایی آهنگ (${i+1}/${parts.length})...`,0,1);m=await (P==='tag'?tag:audd)(parts[i])}
   m?show(m):msg('آهنگی پیدا نشد. بخش واضح‌تری از موسیقی (بدون صحبت) را امتحان کن.',1)
- }catch(e){msg('خطا: '+(e.message||'ارتباط با سرویس برقرار نشد')+'\nاینترنت و کلید AudD را بررسی کن.',1)}}
+ }catch(e){const t=e.message||'';msg(/credit|quota|limit|exhaust/i.test(t)?'سهمیهٔ این سرویس تمام شده است. در تنظیمات سرویس دیگر را انتخاب کن.':'خطا: '+(t||'ارتباط با سرویس برقرار نشد')+'\nاینترنت و کلید '+NAMES[P]+' را بررسی کن.',1)}}
 function show(r){out.innerHTML='';const c=add('div','res big'),im=add('img');
  const art=r.apple_music?.artwork?.url;if(art)im.src=art.replace('{w}','300').replace('{h}','300');else im.alt='';
  const d=add('div');d.append(add('b','','🎵 '+(r.title||'نامشخص')),add('p','','خواننده: '+(r.artist||'نامشخص')),add('p','','آلبوم: '+(r.album||'نامشخص')),add('p','','انتشار: '+(r.release_date||'نامشخص')));
  const l=add('div');if(r.song_link)l.append(link(r.song_link,'صفحه آهنگ'));if(r.apple_music?.url)l.append(link(r.apple_music.url,'Apple Music'));if(r.spotify?.external_urls?.spotify)l.append(link(r.spotify.external_urls.spotify,'Spotify'));
- d.append(l);c.append(im,d);out.append(c)}
+ d.append(l);c.append(im,d);out.append(c);
+ if(!art&&r.title)fetch('https://itunes.apple.com/search?media=music&entity=song&limit=1&term='+encodeURIComponent(r.title+' '+(r.artist||''))).then(x=>x.json()).then(j=>{const x=j.results&&j.results[0];if(!x)return;if(x.artworkUrl100)im.src=x.artworkUrl100.replace('100x100','300x300');if(x.trackViewUrl&&!l.children.length)l.append(link(x.trackViewUrl,'مشاهده آهنگ'))}).catch(()=>{})}
 
 // ---------- میکروفون ----------
 let rec=null,tick=null;
@@ -144,7 +161,7 @@ function stopRec(){clearInterval(tick);if(rec&&rec.state==='recording')rec.stop(
 $('micBtn').onclick=async()=>{
  if(rec&&rec.state==='recording')return stopRec();
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return msg('ضبط صدا در این دستگاه پشتیبانی نمی‌شود. از انتخاب فایل صوتی استفاده کن.',1);
- if(!token())return msg('برای تشخیص، ابتدا کلید AudD را در «تنظیمات» وارد و ذخیره کن.',1);
+ if(!token())return msg('برای تشخیص، ابتدا کلید «'+NAMES[prov()]+'» را در تنظیمات وارد و ذخیره کن.',1);
  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){return msg('مجوز میکروفون داده نشد. از تنظیمات گوشی اجازه میکروفون را بده.',1)}
  const ch=[],sec=+$('dur').value;let left=sec;rec=new MediaRecorder(st);
  rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
