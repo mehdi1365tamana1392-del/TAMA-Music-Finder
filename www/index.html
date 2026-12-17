@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16031f">
+<title>موزیک‌یاب تمنا</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;color:#fff;font-family:system-ui,'Noto Sans Arabic',Tahoma,sans-serif;background:#16031f}
+#bg{position:fixed;inset:0;z-index:-2;background:#16031f url('background.jpg') center top/cover}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#16031fcc,#16031fe6 45%,#16031ff2)}
+main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:64px;height:54px;object-fit:contain}
+h1{margin:0;font-size:21px}.brand span{font-size:12px;color:#d8b4ee}
+.tag{margin:14px 0 0;text-align:center;font-size:18px;color:#f6d4ff}
+.mic-wrap{text-align:center;margin:22px 0 6px}
+#micBtn{width:148px;height:148px;border-radius:50%;border:0;color:#fff;background:radial-gradient(circle at 35% 30%,#e052d6,#7a1fc4 70%);box-shadow:0 0 0 10px #b44cf033,0 0 40px #c63cf8aa;position:relative}
+#micBtn svg{width:64px;height:64px;fill:#fff}
+#micBtn.rec{background:radial-gradient(circle at 35% 30%,#ff6a8a,#c4163f 70%);animation:p 1.2s infinite}
+@keyframes p{50%{box-shadow:0 0 0 22px #ff4d7a22,0 0 50px #ff4d7aaa}}
+#micLabel{margin-top:14px;font-size:15px}#timer{font-size:28px;font-weight:bold;min-height:36px;color:#ffd6f2}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.btn{padding:14px;border:1px solid #b46be6aa;border-radius:14px;background:#2a0b3dcc;color:#fff;font-size:14px;font-weight:bold;font-family:inherit}
+.btn:active{background:#4a1a6a}.btn.main{background:linear-gradient(100deg,#9225ce,#df42b4);border:0}
+.card{background:#160522e8;border:1px solid #bd65ef66;border-radius:18px;padding:16px;margin-top:14px}
+input[type=text],input[type=password],select{width:100%;padding:13px;border:0;border-radius:12px;font-size:15px;background:#fff;color:#222;font-family:inherit}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}.card .btn{width:100%}
+.hint{font-size:12px;line-height:1.9;color:#e5c8f2;margin:8px 0 0}
+.msg{padding:14px;text-align:center;color:#f3dcff;line-height:1.9;white-space:pre-wrap}
+.msg.err{color:#ffb3c4}.spin{display:inline-block;width:18px;height:18px;border:3px solid #fff4;border-top-color:#fff;border-radius:50%;animation:s .8s linear infinite;vertical-align:middle;margin-inline-end:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.res{display:flex;gap:12px;align-items:center;background:#ffffff14;border:1px solid #ffffff26;border-radius:14px;padding:10px;margin-top:10px}
+.res img{width:64px;height:64px;border-radius:10px;object-fit:cover;background:#3a1252;flex:none}
+.res b{font-size:15px}.res p{margin:3px 0;font-size:12.5px;color:#e6d3ee}.res a{color:#8cffd2;font-size:13px;margin-inline-end:10px}
+.res.big{padding:14px}.res.big img{width:92px;height:92px}.res audio{width:100%;margin-top:6px;height:34px}
+.res>div{min-width:0;flex:1}
+summary{font-weight:bold;color:#f0b5ff;padding:4px 0}
+label{display:block;margin:14px 0 6px;font-size:13px;color:#f0d6ff}
+footer{text-align:center;color:#c9aad8;font-size:11px;padding:22px}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<main>
+<header class="brand"><img src="logo.png" alt="Tamana"><div><h1>موزیک‌یاب تمنا</h1><span>Tamana GSM · Fin-Music</span></div></header>
+<p class="tag">آهنگ مورد علاقتو پیدا کن</p>
+
+<div class="mic-wrap">
+<button id="micBtn" aria-label="تشخیص آهنگ از صدا"><svg viewBox="0 0 24 24"><path d="M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4zm6-4a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.9V22h2v-3.1A8 8 0 0 0 20 11z"/></svg></button>
+<div id="micLabel">تشخیص آهنگ از صدا — برای شروع لمس کن</div><div id="timer"></div>
+</div>
+
+<div class="actions">
+<button class="btn" id="audioBtn">🎵 انتخاب فایل صوتی</button>
+<button class="btn" id="videoBtn">🎬 انتخاب ویدئو از گالری</button>
+</div>
+<input id="audioIn" type="file" accept="audio/*" hidden>
+<input id="videoIn" type="file" accept="video/*" hidden>
+
+<section class="card">
+<input id="song" type="text" placeholder="جستجو با نام آهنگ یا خواننده...">
+<div class="row"><button class="btn main" id="searchBtn">🔎 جستجو</button></div>
+</section>
+
+<div id="out"></div>
+
+<details class="card">
+<summary>⚙️ تنظیمات</summary>
+<label for="apiToken">کلید AudD (برای تشخیص از صدا/فایل/ویدئو)</label>
+<input id="apiToken" type="password" placeholder="AudD API Token" autocomplete="off">
+<div class="row"><button class="btn main" id="saveToken">ذخیره</button><button class="btn" id="clearToken">پاک کردن</button></div>
+<p class="hint">کلید فقط داخل همین گوشی ذخیره می‌شود. آن را در چت یا GitHub قرار نده. صدا برای شناسایی به سرویس AudD ارسال می‌شود.</p>
+<label for="dur">مدت ضبط میکروفون</label>
+<select id="dur"><option value="8">۸ ثانیه</option><option value="12" selected>۱۲ ثانیه</option><option value="15">۱۵ ثانیه</option></select>
+<label>تصویر پس‌زمینه</label>
+<input id="bgPicker" type="file" accept="image/*" hidden>
+<div class="row"><button class="btn" id="bgBtn">انتخاب از گالری</button><button class="btn" id="resetBg">بازگرداندن اصلی</button></div>
+</details>
+<footer>GSM Tamana Fin-Music · نسخه ۲٫۱</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),out=$('out');
+const KEY='tama_audd_token_v2',BGK='tama_custom_bg',DURK='tama_rec_dur';
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+function msg(t,err,spin){out.innerHTML='';const d=document.createElement('div');d.className='msg'+(err?' err':'');if(spin){const s=document.createElement('span');s.className='spin';d.append(s)}d.append(t);out.append(d)}
+function add(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function link(h,t){const a=add('a','',t);a.href=h;a.target='_blank';a.rel='noopener';return a}
+
+// ---------- تنظیمات ----------
+$('apiToken').value=store.get(KEY)||'';$('dur').value=store.get(DURK)||'12';
+$('dur').onchange=()=>store.set(DURK,$('dur').value);
+const token=()=>$('apiToken').value.trim();
+$('saveToken').onclick=()=>{if(!token())return msg('ابتدا کلید را وارد کن.',1);store.set(KEY,token());msg('کلید روی همین دستگاه ذخیره شد.')};
+$('clearToken').onclick=()=>{store.del(KEY);$('apiToken').value='';msg('کلید پاک شد.')};
+function applyBg(u){$('bg').style.backgroundImage=u?`url("${u}")`:''}
+applyBg(store.get(BGK));
+$('bgBtn').onclick=()=>$('bgPicker').click();
+$('bgPicker').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
+ img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const d=c.toDataURL('image/jpeg',.82);store.set(BGK,d)?(applyBg(d),msg('پس‌زمینه تغییر کرد.')):msg('ذخیره تصویر ممکن نشد؛ تصویر کوچک‌تری انتخاب کن.',1)};
+ img.onerror=()=>msg('این تصویر خوانده نشد.',1);img.src=u;e.target.value=''};
+$('resetBg').onclick=()=>{store.del(BGK);applyBg(null);msg('پس‌زمینه اصلی برگشت.')};
+
+// ---------- آماده‌سازی صدا: تبدیل به WAV کوتاه ۱۶kHz مونو ----------
+function wav(samples,rate){const b=new ArrayBuffer(44+samples.length*2),v=new DataView(b),w=(o,s)=>[...s].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+samples.length*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,samples.length*2,true);
+ samples.forEach((s,i)=>v.setInt16(44+i*2,Math.max(-1,Math.min(1,s))*32767,true));return new Blob([b],{type:'audio/wav'})}
+async function windows(file,sec){
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
+ try{buf=await ac.decodeAudioData(await file.arrayBuffer())}finally{ac.close()}
+ const R=16000,len=Math.min(sec,buf.duration),starts=buf.duration<=sec+1?[0]:[0,.4,.75].map(p=>Math.min(p*buf.duration,buf.duration-len)),res=[];
+ for(const s of starts){const oc=new OfflineAudioContext(1,Math.ceil(len*R),R),src=oc.createBufferSource();src.buffer=buf;src.connect(oc.destination);src.start(0,s,len);
+  res.push(wav((await oc.startRendering()).getChannelData(0),R))}
+ return res}
+
+// ---------- تشخیص ----------
+async function audd(blob){
+ const fd=new FormData();fd.append('api_token',token());fd.append('file',blob,'sample.'+(blob.type.includes('wav')?'wav':'bin'));fd.append('return','apple_music,spotify');
+ const r=await fetch('https://api.audd.io/',{method:'POST',body:fd}),d=await r.json();
+ if(d.status!=='success')throw new Error(d.error?.error_message||'پاسخ نامعتبر از سرویس');return d.result}
+async function identify(file,sec){
+ if(!token()){msg('برای تشخیص، ابتدا کلید AudD را در «تنظیمات» وارد و ذخیره کن.',1);return}
+ if(!navigator.onLine){msg('اینترنت قطع است.',1);return}
+ if(file.size>80*1024*1024){msg('حجم فایل بیشتر از ۸۰ مگابایت است. یک کلیپ کوتاه‌تر انتخاب کن.',1);return}
+ try{
+  msg('در حال استخراج صدا...',0,1);let parts;
+  try{parts=await windows(file,sec||15)}catch(e){
+   if(file.size>10*1024*1024){msg('صدای این فایل خوانده نشد (فرمت پشتیبانی‌نشده یا ویدئوی بدون صدا).',1);return}parts=[file]}
+  let m=null;
+  for(let i=0;i<parts.length&&!m;i++){msg(`در حال شناسایی آهنگ (${i+1}/${parts.length})...`,0,1);m=await audd(parts[i])}
+  m?show(m):msg('آهنگی پیدا نشد. بخش واضح‌تری از موسیقی (بدون صحبت) را امتحان کن.',1)
+ }catch(e){msg('خطا: '+(e.message||'ارتباط با سرویس برقرار نشد')+'\nاینترنت و کلید AudD را بررسی کن.',1)}}
+function show(r){out.innerHTML='';const c=add('div','res big'),im=add('img');
+ const art=r.apple_music?.artwork?.url;if(art)im.src=art.replace('{w}','300').replace('{h}','300');else im.alt='';
+ const d=add('div');d.append(add('b','','🎵 '+(r.title||'نامشخص')),add('p','','خواننده: '+(r.artist||'نامشخص')),add('p','','آلبوم: '+(r.album||'نامشخص')),add('p','','انتشار: '+(r.release_date||'نامشخص')));
+ const l=add('div');if(r.song_link)l.append(link(r.song_link,'صفحه آهنگ'));if(r.apple_music?.url)l.append(link(r.apple_music.url,'Apple Music'));if(r.spotify?.external_urls?.spotify)l.append(link(r.spotify.external_urls.spotify,'Spotify'));
+ d.append(l);c.append(im,d);out.append(c)}
+
+// ---------- میکروفون ----------
+let rec=null,tick=null;
+function stopRec(){clearInterval(tick);if(rec&&rec.state==='recording')rec.stop()}
+$('micBtn').onclick=async()=>{
+ if(rec&&rec.state==='recording')return stopRec();
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return msg('ضبط صدا در این دستگاه پشتیبانی نمی‌شود. از انتخاب فایل صوتی استفاده کن.',1);
+ if(!token())return msg('برای تشخیص، ابتدا کلید AudD را در «تنظیمات» وارد و ذخیره کن.',1);
+ let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){return msg('مجوز میکروفون داده نشد. از تنظیمات گوشی اجازه میکروفون را بده.',1)}
+ const ch=[],sec=+$('dur').value;let left=sec;rec=new MediaRecorder(st);
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());$('micBtn').classList.remove('rec');$('timer').textContent='';$('micLabel').textContent='تشخیص آهنگ از صدا — برای شروع لمس کن';
+  identify(new Blob(ch,{type:rec.mimeType||'audio/webm'}),sec)};
+ rec.start();$('micBtn').classList.add('rec');$('micLabel').textContent='در حال شنیدن... (برای توقف زودتر، دوباره لمس کن)';$('timer').textContent=left;out.innerHTML='';
+ tick=setInterval(()=>{left--;$('timer').textContent=left;if(left<=0)stopRec()},1000)};
+
+$('audioBtn').onclick=()=>$('audioIn').click();$('videoBtn').onclick=()=>$('videoIn').click();
+for(const id of['audioIn','videoIn'])$(id).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)identify(f,15)};
+
+// ---------- جستجوی متنی ----------
+$('searchBtn').onclick=async()=>{
+ const q=$('song').value.trim();if(!q)return msg('نام آهنگ یا خواننده را وارد کن.',1);
+ if(!navigator.onLine)return msg('اینترنت قطع است.',1);msg('در حال جستجو...',0,1);
+ try{const r=await fetch('https://itunes.apple.com/search?media=music&entity=song&limit=15&term='+encodeURIComponent(q));if(!r.ok)throw 0;const d=await r.json();
+  if(!d.results?.length)return msg('نتیجه‌ای پیدا نشد.',1);out.innerHTML='';
+  d.results.forEach(x=>{const c=add('div','res'),im=add('img');if(x.artworkUrl100)im.src=x.artworkUrl100;const b=add('div');
+   b.append(add('b','',x.trackName),add('p','',x.artistName+(x.collectionName?' · '+x.collectionName:'')));
+   if(x.previewUrl){const a=add('audio');a.controls=true;a.preload='none';a.src=x.previewUrl;b.append(a)}
+   if(x.trackViewUrl)b.append(link(x.trackViewUrl,'مشاهده آهنگ'));c.append(im,b);out.append(c)})
+ }catch(e){msg('اتصال به سرویس جستجو برقرار نشد. اینترنت را بررسی کن.',1)}};
+$('song').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchBtn').click()});
+</script>
+</body>
+</html>
