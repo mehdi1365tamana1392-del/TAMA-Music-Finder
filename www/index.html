@@ -7,9 +7,10 @@
 <title>موزیک‌یاب تمنا</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;color:#fff;font-family:system-ui,'Noto Sans Arabic',Tahoma,sans-serif;background:#16031f}
+html{background:#16031f}body{margin:0;color:#fff;text-shadow:0 1px 5px #000c;font-family:system-ui,'Noto Sans Arabic',Tahoma,sans-serif;background:transparent}
 #bg{position:fixed;inset:0;z-index:-2;background:#16031f url('background.jpg') center top/cover}
-#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(#16031fcc,#16031fe6 45%,#16031ff2)}
+#bg:after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(22,3,31,var(--ov,0)) 0,rgba(22,3,31,var(--ov,0)) 46%,rgba(22,3,31,.86) 64%,rgba(22,3,31,.94))}
+.poster main{padding-top:calc(env(safe-area-inset-top) + 47vh)}.poster .brand,.poster .tag{display:none}
 main{max-width:560px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px}
 .brand{display:flex;align-items:center;gap:12px}.brand img{width:64px;height:54px;object-fit:contain}
 h1{margin:0;font-size:21px}.brand span{font-size:12px;color:#d8b4ee}
@@ -23,7 +24,7 @@ h1{margin:0;font-size:21px}.brand span{font-size:12px;color:#d8b4ee}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .btn{padding:14px;border:1px solid #b46be6aa;border-radius:14px;background:#2a0b3dcc;color:#fff;font-size:14px;font-weight:bold;font-family:inherit}
 .btn:active{background:#4a1a6a}.btn.main{background:linear-gradient(100deg,#9225ce,#df42b4);border:0}
-.card{background:#160522e8;border:1px solid #bd65ef66;border-radius:18px;padding:16px;margin-top:14px}
+.card{background:#160522a6;backdrop-filter:blur(6px);border:1px solid #bd65ef66;border-radius:18px;padding:16px;margin-top:14px}
 input[type=text],input[type=password],select{width:100%;padding:13px;border:0;border-radius:12px;font-size:15px;background:#fff;color:#222;font-family:inherit}
 .row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}.card .btn{width:100%}
 .hint{font-size:12px;line-height:1.9;color:#e5c8f2;margin:8px 0 0}
@@ -77,6 +78,8 @@ footer{text-align:center;color:#c9aad8;font-size:11px;padding:22px}
 <select id="dur"><option value="8">۸ ثانیه</option><option value="12" selected>۱۲ ثانیه</option><option value="15">۱۵ ثانیه</option></select>
 <label>تصویر پس‌زمینه</label>
 <input id="bgPicker" type="file" accept="image/*" hidden>
+<label for="ov">تیرگی روی پس‌زمینه (کمتر = عکس پررنگ‌تر)</label>
+<input id="ov" type="range" min="0" max="85" value="0" style="width:100%">
 <div class="row"><button class="btn" id="bgBtn">انتخاب از گالری</button><button class="btn" id="resetBg">بازگرداندن اصلی</button></div>
 </details>
 <footer>GSM Tamana Fin-Music · نسخه ۲٫۱</footer>
@@ -99,8 +102,10 @@ $('dur').onchange=()=>store.set(DURK,$('dur').value);
 const token=()=>$('apiToken').value.trim();
 $('saveToken').onclick=()=>{if(!token())return msg('ابتدا کلید را وارد کن.',1);store.set(KEYS[prov()],token());msg('کلید روی همین دستگاه ذخیره شد.')};
 $('clearToken').onclick=()=>{store.del(KEYS[prov()]);$('apiToken').value='';msg('کلید پاک شد.')};
-function applyBg(u){$('bg').style.backgroundImage=u?`url("${u}")`:''}
+function applyBg(u){$('bg').style.backgroundImage=u?`url("${u}")`:'';document.body.classList.toggle('poster',!u)}
 applyBg(store.get(BGK));
+const OVK='tama_overlay';function setOv(v){document.documentElement.style.setProperty('--ov',v/100)}
+$('ov').value=store.get(OVK)??0;setOv($('ov').value);$('ov').oninput=()=>{setOv($('ov').value);store.set(OVK,$('ov').value)};
 $('bgBtn').onclick=()=>$('bgPicker').click();
 $('bgPicker').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image(),u=URL.createObjectURL(f);
  img.onload=()=>{const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
